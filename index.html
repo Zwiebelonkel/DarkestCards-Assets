@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>DarkestCards - Card Gallery</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #0c0c0c;
+        color: #ddd;
+        font-family: monospace;
+      }
+
+      header {
+        text-align: center;
+        padding: 45px 20px 25px;
+        border-bottom: 1px solid #292929;
+      }
+
+      h1 {
+        color: #d32f2f;
+        font-size: 38px;
+        letter-spacing: 6px;
+        margin: 0 0 10px;
+      }
+
+      .subtitle {
+        color: #777;
+        letter-spacing: 3px;
+      }
+
+      .controls {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 25px;
+      }
+
+      input,
+      button {
+        background: #171717;
+        border: 1px solid #333;
+        color: #ddd;
+        padding: 12px 18px;
+        font-family: inherit;
+      }
+
+      input {
+        width: 280px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:hover,
+      button.active {
+        border-color: #b52c2c;
+        color: white;
+        background: #351414;
+      }
+
+      #counter {
+        text-align: center;
+        color: #777;
+        margin-bottom: 25px;
+      }
+
+      #gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+        gap: 16px;
+        max-width: 1500px;
+        margin: auto;
+        padding: 20px;
+      }
+
+      .card {
+        background: #141414;
+        border: 1px solid #292929;
+        padding: 15px;
+        text-align: center;
+        transition: 0.2s;
+      }
+
+      .card:hover {
+        transform: translateY(-4px);
+        border-color: #a52c2c;
+        background: #1c1c1c;
+      }
+
+      .card img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: contain;
+        image-rendering: pixelated;
+      }
+
+      .card-name {
+        margin-top: 12px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+
+      .card-type {
+        font-size: 10px;
+        color: #777;
+        margin-top: 7px;
+        letter-spacing: 2px;
+      }
+
+      .card.holo {
+        border-color: #514466;
+      }
+
+      .holo .card-type {
+        background: linear-gradient(
+          90deg,
+          #ff5555,
+          #ffff55,
+          #55ff99,
+          #55ccff,
+          #cc55ff
+        );
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+      }
+
+      footer {
+        text-align: center;
+        padding: 40px;
+        color: #555;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>DARKESTCARDS</h1>
+      <div class="subtitle">CARD COLLECTION</div>
+    </header>
+
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search cards..." />
+
+      <button class="active" data-filter="all">All</button>
+
+      <button data-filter="normal">Normal</button>
+
+      <button data-filter="holo">Holo</button>
+    </div>
+
+    <div id="counter">Loading cards...</div>
+
+    <main id="gallery"></main>
+
+    <footer>DARKESTCARDS — ASSET GALLERY</footer>
+
+    <script>
+      const API_URL =
+        "https://api.github.com/repos/" +
+        "zwiebelonkel/DarkestCards-Assets/" +
+        "contents/Steam_Assets";
+
+      const gallery = document.getElementById("gallery");
+      const counter = document.getElementById("counter");
+      const search = document.getElementById("search");
+
+      let cards = [];
+      let currentFilter = "all";
+
+      async function loadCards() {
+        try {
+          const response = await fetch(API_URL);
+
+          if (!response.ok) {
+            throw new Error("GitHub API: " + response.status);
+          }
+
+          const files = await response.json();
+
+          cards = files
+            .filter(
+              (file) =>
+                file.type === "file" &&
+                file.name.toLowerCase().endsWith(".png"),
+            )
+            .map((file) => {
+              const holo = file.name.endsWith("_holo.png");
+
+              const name = file.name
+                .replace(/_holo\.png$/i, "")
+                .replace(/\.png$/i, "")
+                .replace(/_/g, " ")
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+
+              return {
+                name: name,
+                holo: holo,
+                url: "./Steam_Assets/" + encodeURIComponent(file.name),
+              };
+            })
+            .sort(
+              (a, b) =>
+                a.name.localeCompare(b.name) || Number(a.holo) - Number(b.holo),
+            );
+
+          renderCards();
+        } catch (error) {
+          counter.textContent = "Could not load cards: " + error.message;
+        }
+      }
+
+      function renderCards() {
+        const query = search.value.toLowerCase();
+
+        const filtered = cards.filter((card) => {
+          const matchesSearch = card.name.toLowerCase().includes(query);
+
+          const matchesFilter =
+            currentFilter === "all" ||
+            (currentFilter === "holo" && card.holo) ||
+            (currentFilter === "normal" && !card.holo);
+
+          return matchesSearch && matchesFilter;
+        });
+
+        gallery.replaceChildren();
+
+        counter.textContent = `${filtered.length} / ${cards.length} cards`;
+
+        for (const card of filtered) {
+          const element = document.createElement("article");
+          element.className = card.holo ? "card holo" : "card";
+
+          const link = document.createElement("a");
+          link.href = card.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+
+          const image = document.createElement("img");
+          image.src = card.url;
+          image.alt = card.name;
+          image.loading = "lazy";
+
+          const name = document.createElement("div");
+          name.className = "card-name";
+          name.textContent = card.name;
+
+          const type = document.createElement("div");
+          type.className = "card-type";
+          type.textContent = card.holo ? "HOLO" : "NORMAL";
+
+          link.appendChild(image);
+          element.append(link, name, type);
+          gallery.appendChild(element);
+        }
+      }
+
+      search.addEventListener("input", renderCards);
+
+      document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document
+            .querySelectorAll("[data-filter]")
+            .forEach((b) => b.classList.remove("active"));
+
+          button.classList.add("active");
+          currentFilter = button.dataset.filter;
+          renderCards();
+        });
+      });
+
+      loadCards();
+    </script>
+  </body>
+</html>
