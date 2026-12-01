@@ -7,6 +7,14 @@
     <title>DarkestCards - Card Gallery</title>
 
     <style>
+      @font-face {
+        font-family: "VCR OSD Mono";
+        src: url("./VCR_OSD_MONO_1.001.ttf") format("truetype");
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
+      }
+
       * {
         box-sizing: border-box;
       }
@@ -15,7 +23,7 @@
         margin: 0;
         background: #0c0c0c;
         color: #ddd;
-        font-family: monospace;
+        font-family: "VCR OSD Mono", monospace;
       }
 
       header {
@@ -26,14 +34,23 @@
 
       h1 {
         color: #d32f2f;
-        font-size: 38px;
+        font-size: clamp(24px, 5vw, 42px);
         letter-spacing: 6px;
+        font-weight: normal;
         margin: 0 0 10px;
       }
 
       .subtitle {
-        color: #777;
+        color: #888;
         letter-spacing: 3px;
+      }
+
+      .steam-notice {
+        color: #666;
+        font-size: 12px;
+        line-height: 1.6;
+        margin: 15px auto 0;
+        max-width: 600px;
       }
 
       .controls {
@@ -55,6 +72,7 @@
 
       input {
         width: 280px;
+        max-width: 100%;
       }
 
       button {
@@ -139,6 +157,16 @@
         text-align: center;
         padding: 40px;
         color: #555;
+        font-size: 12px;
+      }
+
+      footer a {
+        color: #888;
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        color: #d32f2f;
       }
     </style>
   </head>
@@ -147,6 +175,11 @@
     <header>
       <h1>DARKESTCARDS</h1>
       <div class="subtitle">CARD COLLECTION</div>
+
+      <p class="steam-notice">
+        Official card asset gallery for the Steam Inventory and Community Market
+        integration.
+      </p>
     </header>
 
     <div class="controls">
@@ -163,7 +196,19 @@
 
     <main id="gallery"></main>
 
-    <footer>DARKESTCARDS — ASSET GALLERY</footer>
+    <footer>
+      DARKESTCARDS — STEAM INVENTORY ASSET GALLERY
+
+      <p>
+        <a
+          href="https://steamcommunity.com/market/search?appid=5412220"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Steam Community Market
+        </a>
+      </p>
+    </footer>
 
     <script>
       const API_URL =
@@ -195,7 +240,7 @@
                 file.name.toLowerCase().endsWith(".png"),
             )
             .map((file) => {
-              const holo = file.name.endsWith("_holo.png");
+              const holo = /_holo\.png$/i.test(file.name);
 
               const name = file.name
                 .replace(/_holo\.png$/i, "")
